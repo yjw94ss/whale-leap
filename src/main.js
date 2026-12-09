@@ -50,6 +50,7 @@ w.y = -8;
 let codex = loadCodex();
 let bestLeap = loadBest(); // 最高跃起高度（米），存在本地
 let groups = [];
+const chunkGroups = new Map(); // 区块 key → 该区块的动物群，区块卸载时才删
 let pod = [];
 let podLeap = 0; // 庆典里主鲸每起跳一次加 1，鲸群跟着跃出
 let mode = 'title'; // title | play | pause | codex | celebrate
@@ -214,6 +215,7 @@ function restart() {
   chase.ready = false;
   pod = [];
   groups = [];
+  chunkGroups.clear();
   completed = false;
   celebrateT = -1;
   songT = 0;
@@ -229,9 +231,18 @@ function restart() {
 }
 
 function rebuildGroups() {
-  const defs = [];
-  for (const c of terrain.chunks.values()) for (const d of c.groups) defs.push(d);
-  groups = defs.map(createGroup).concat(pod);
+  // 只给新加载的区块建群；已经加载的区块保留原来的群（位置和行为状态都不重置）。
+  // 之前每次区块集合一变就把所有群重建一遍，结果每跨过一个区块边界，
+  // 视野里的鱼都会跳回出生点。
+  for (const [key, c] of terrain.chunks) {
+    if (!chunkGroups.has(key)) chunkGroups.set(key, c.groups.map(createGroup));
+  }
+  for (const key of [...chunkGroups.keys()]) {
+    if (!terrain.chunks.has(key)) chunkGroups.delete(key);
+  }
+  const all = [];
+  for (const arr of chunkGroups.values()) for (const g of arr) all.push(g);
+  groups = all.concat(pod);
 }
 
 /** 标题画面和庆典时的自动驾驶：慢慢转圈，贴着水面下，每隔一阵跃出水面 */
@@ -486,6 +497,7 @@ window.__whale = {
   get w() { return w; },
   get mode() { return mode; },
   get groups() { return groups; },
+  get chunkGroups() { return chunkGroups; },
   get fps() { return fps; },
   get frames() { return frames; },
   stage, terrain, fauna, fx, ui, sound, codex: () => codex,

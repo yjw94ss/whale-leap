@@ -631,19 +631,27 @@ export class Fauna {
     }
     for (const [sp, n] of need) {
       const e = this._ensure(sp, n);
-      // 小鱼远处只剩几个像素，不画；大动物能看很远
-      const far = 55 + sp.size * 16;
+      // 远处的小鱼只剩几个像素，不画；大动物能看远一点。
+      // 但区块最远只加载到离相机约 112 单位，所以所有动物都在 112 以内淡出，
+      // 否则新加载的区块里会凭空冒出一头鲸鲨。
+      const far = Math.min(55 + sp.size * 16, 112);
+      const near = far * 0.75;
+      const far2 = far * far, near2 = near * near;
       let i = 0;
       for (const g of groups) {
         if (g.sp !== sp) continue;
-        if (eye && g.members.length) {
-          const m0 = g.members[0];
-          const dx = m0.x - eye.x, dy = m0.y - eye.y, dz = m0.z - eye.z;
-          const lim = far + (g.spread || 0) * 2;
-          if (dx * dx + dy * dy + dz * dz > lim * lim) continue;
-        }
         for (const m of g.members) {
-          const s = m.scale * (1 + 0.65 * m.puff);
+          let s = m.scale * (1 + 0.65 * m.puff);
+          if (eye) {
+            const dx = m.x - eye.x, dy = m.y - eye.y, dz = m.z - eye.z;
+            const d2 = dx * dx + dy * dy + dz * dz;
+            if (d2 >= far2) continue;
+            if (d2 > near2) {
+              // 接近最远距离时逐渐缩小到 0，而不是整群突然消失
+              const k = (far - Math.sqrt(d2)) / (far - near);
+              s *= k * k * (3 - 2 * k);
+            }
+          }
           _p.set(m.x, m.y, m.z);
           _e.set(-m.pitch, m.yaw, m.roll || 0, 'YXZ');
           _q.setFromEuler(_e);
