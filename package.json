@@ -1,0 +1,17 @@
+{
+  "name": "whale-leap",
+  "version": "1.0.0",
+  "private": true,
+  "description": "鲸跃之海 — 3D 鲸鱼漫游游戏（Three.js，单文件离线可玩）",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node tests/core.test.mjs"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.0"
+  }
+}
