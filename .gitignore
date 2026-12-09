@@ -1,2 +1,4 @@
 node_modules/
 .npm-cache/
+# 局域网二维码（地址随网络变化，不入库）
+qrcode.png
